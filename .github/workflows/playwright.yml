@@ -60,15 +60,23 @@ jobs:
             echo "has_tests=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Get Playwright version
+        if: steps.check-tests.outputs.has_tests == 'true'
+        id: pw-version
+        run: |
+          version=$(pnpm exec playwright --version)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
         if: steps.check-tests.outputs.has_tests == 'true'
         uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('**/pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-chromium-${{ steps.pw-version.outputs.version }}
 
-      - name: Install Playwright browser
+      - name: Install Playwright browsers and system dependencies
         if: steps.check-tests.outputs.has_tests == 'true'
+        timeout-minutes: 10
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run Playwright tests
